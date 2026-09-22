@@ -2,7 +2,7 @@ name: Backend Continuous Integration
 
 on:
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
   workflow_dispatch:
 
 jobs:
@@ -10,63 +10,67 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Setup NodeJS
-        uses: actions/setup-node@v3
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          node-version: '18'
+          python-version: "3.10"
 
-      - name: Cache dependencies
-        uses: actions/cache@v3
+      - name: Cache pip dependencies
+        uses: actions/cache@v4
         with:
-          path: ~/.npm
-          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('starter/backend/Pipfile.lock') }}
           restore-keys: |
-            ${{ runner.os }}-node-
+            ${{ runner.os }}-pip-
 
       - name: Install dependencies
-        run: npm ci
-        working-directory: ./starter/backend
+        working-directory: starter/backend
+        run: |
+          pip install pipenv
+          pipenv install --system --dev
 
       - name: Run lint
-        run: npm run lint
-        working-directory: ./starter/backend
+        working-directory: starter/backend
+        run: pipenv run lint
 
   test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Setup NodeJS
-        uses: actions/setup-node@v3
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          node-version: '18'
+          python-version: "3.10"
 
-      - name: Cache dependencies
-        uses: actions/cache@v3
+      - name: Cache pip dependencies
+        uses: actions/cache@v4
         with:
-          path: ~/.npm
-          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('starter/backend/Pipfile.lock') }}
           restore-keys: |
-            ${{ runner.os }}-node-
+            ${{ runner.os }}-pip-
 
       - name: Install dependencies
-        run: npm ci
-        working-directory: ./starter/backend
+        working-directory: starter/backend
+        run: |
+          pip install pipenv
+          pipenv install --system --dev
 
-      - name: Run test
-        run: npm run test
-        working-directory: ./starter/backend
+      - name: Run tests
+        working-directory: starter/backend
+        run: pipenv run test
 
   build:
     needs: [lint, test]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Build Docker Image
-        run: docker build -t movie-backend:latest .
-        working-directory: ./starter/backend
+      - name: Build Docker image
+        working-directory: starter/backend
+        run: docker build -t backend:${{ github.sha }} .
